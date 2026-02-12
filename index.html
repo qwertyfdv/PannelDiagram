@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="UTF-8">
+    <title>Aluminium Panel Report</title>
+
+    <style>
+        body {
+            font-family: Arial;
+            background: #f2f2f2;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+        }
+
+        h2 {
+            text-align: center;
+            text-transform: uppercase;
+        }
+
+        select,
+        input {
+            padding: 6px;
+            margin-right: 10px;
+            font-weight: bolder;
+        }
+
+        button {
+            padding: 8px 14px;
+            background: blue;
+            color: white;
+            border: none;
+            cursor: pointer;
+            border-radius: 8px;
+            font-weight: bolder;
+            text-transform: uppercase;
+        }
+
+        .panel {
+            position: relative;
+            margin-top: 30px;
+            border: 2px solid black;
+            height: 200px;
+        }
+
+        .stiffener {
+            position: absolute;
+            top: 0;
+            height: 100%;
+        }
+
+
+        .u {
+            background-color: orange;
+            width: 6px;
+            display: block;
+        }
+
+        .ulip {
+            background-color: green;
+            width: 8px;
+            display: block;
+        }
+
+        .i {
+            background-color: blue;
+            width: 4px;
+            display: block;
+        }
+
+
+        .label {
+            position: absolute;
+            background: black;
+            color: white;
+            padding: 2px 6px;
+            font-size: 12px;
+            border-radius: 4px;
+            top: 10px;
+        }
+
+        .footer {
+            margin-top: 40px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+
+        <h2>ALUMINIUM Panel Report</h2>
+        <Br></Br>
+
+        <select id="customer">
+            <option value="STDREV_DECK">STDREV_DECK</option>
+            <option value="KALPATARU_DECK">KALPATARU_DECK</option>
+            <option value="RAGHAVAN">RAGHAVAN</option>
+            <option value="KALPATARU">KALPATARU</option>
+            <option value="STDREV">STDREV</option>
+            <option value="WT">WT</option>
+            <option value="WX">WX</option>
+        </select>
+
+        Width:
+        <input type="number" id="width" value="600">
+
+        Length:
+        <input type="number" id="length" value="2400">
+
+        <button onclick="generate()">Submit</button>
+
+        <Br></Br>
+
+        <div id="panel" class="panel"></div>
+
+        <div class="footer" id="summary"></div>
+
+    </div>
+
+    <script>
+
+        function generate() {
+
+            let customer = document.getElementById("customer").value;
+            let length = parseInt(document.getElementById("length").value);
+
+            // -------- GLOBAL LENGTH VALIDATION --------
+            if (length > 2500) {
+                alert("Panel length cannot exceed 2500 mm.");
+                return;
+            }
+
+            if (length <= 0 || isNaN(length)) {
+                alert("Please enter a valid panel length.");
+                return;
+            }
+
+            let panel = document.getElementById("panel");
+            let summary = document.getElementById("summary");
+
+            panel.innerHTML = "";
+            summary.innerHTML = "";
+
+            panel.style.width = length / 3 + "px";
+
+            let positions = [];
+            let gapPattern = [];
+            let typePattern = [];
+
+            // ---------------- CUSTOMER RULES ----------------
+
+            if (customer === "WT") {
+
+                let typeCount = { u: 0, ulip: 0, i: 0 };
+
+                // -------- CASE 1 --------
+                if (length <= 365) {
+
+                    let center = length / 2;
+                    positions.push(center);
+
+                }
+
+                // -------- CASE 2 --------
+                else if (length >= 366 && length <= 565) {
+
+                    positions.push(250);
+
+                }
+
+                // -------- CASE 3 --------
+                else {
+
+                    let center = 250;
+                    positions.push(center);
+
+                    while (true) {
+
+                        center += 200;
+
+                        if (center >= length) break;
+
+                        positions.push(center);
+                    }
+
+                    // Remove last if gap < 116
+                    if (positions.length > 1) {
+                        let lastGap = length - positions[positions.length - 1];
+                        if (lastGap < 116) {
+                            positions.pop();
+                        }
+                    }
+                }
+
+                // -------- DRAW WT --------
+
+                positions.forEach((pos, i) => {
+
+                    let stiff = document.createElement("div");
+                    stiff.classList.add("stiffener", "u");
+                    stiff.style.left = pos / 3 + "px";
+
+                    panel.appendChild(stiff);
+
+                    typeCount.u++;
+
+                    // GAP LABEL
+                    let gapValue = (i === 0) ? pos : pos - positions[i - 1];
+
+                    let gapLabel = document.createElement("div");
+                    gapLabel.className = "label";
+                    gapLabel.innerText = "Gap: " + gapValue + "MM";
+                    gapLabel.style.left = pos / 3 - 20 + "px";
+
+                    panel.appendChild(gapLabel);
+
+                    // TYPE LABEL
+                    let typeLabel = document.createElement("div");
+                    typeLabel.style.position = "absolute";
+                    typeLabel.style.bottom = "-25px";
+                    typeLabel.style.left = pos / 3 - 25 + "px";
+                    typeLabel.style.fontSize = "13px";
+                    typeLabel.innerText = "Stiff-U";
+
+                    panel.appendChild(typeLabel);
+
+                });
+
+                summary.innerHTML = `
+                
+    Total Stiffeners: ${positions.length} <br>
+    Stiff-U Count: ${typeCount.u}
+    `;
+
+                return; // IMPORTANT
+            }
+
+
+
+            if (customer === "WX") {
+
+                let typeCount = { u: 0, ulip: 0, i: 0 };
+
+                // -------- CASE 1 --------
+                if (length <= 599) {
+
+                    let center = length / 2;
+                    positions.push(center);
+
+                }
+
+                // -------- CASE 2 --------
+                else if (length >= 600 && length <= 799) {
+
+                    positions.push(200);
+                    positions.push(length - 200);
+
+                }
+
+                // -------- CASE 3 --------
+                else {
+
+                    let center = 0;
+
+                    while (true) {
+
+                        center += 200;
+
+                        if (center >= length) break;
+
+                        positions.push(center);
+                    }
+
+                    // Remove last if gap < 116
+                    if (positions.length > 1) {
+                        let lastGap = length - positions[positions.length - 1];
+                        if (lastGap < 116) {
+                            positions.pop();
+                        }
+                    }
+                }
+
+                // -------- DRAW WX --------
+
+                positions.forEach((pos, i) => {
+
+                    let stiff = document.createElement("div");
+                    stiff.classList.add("stiffener", "u");
+                    stiff.style.left = pos / 3 + "px";
+
+                    panel.appendChild(stiff);
+
+                    typeCount.u++;
+
+                    // GAP LABEL
+                    let gapValue = (i === 0) ? pos : pos - positions[i - 1];
+
+                    let gapLabel = document.createElement("div");
+                    gapLabel.className = "label";
+                    gapLabel.innerText = "Gap: " + gapValue + "MM";
+                    gapLabel.style.left = pos / 3 - 20 + "px";
+
+                    panel.appendChild(gapLabel);
+
+                    // TYPE LABEL
+                    let typeLabel = document.createElement("div");
+                    typeLabel.style.position = "absolute";
+                    typeLabel.style.bottom = "-25px";
+                    typeLabel.style.left = pos / 3 - 25 + "px";
+                    typeLabel.style.fontSize = "13px";
+                    typeLabel.innerText = "Stiff-U";
+
+                    panel.appendChild(typeLabel);
+
+                });
+
+                summary.innerHTML = `
+    Total Stiffeners: ${positions.length} <br>
+    Stiff-U Count: ${typeCount.u}
+    `;
+
+                return; // VERY IMPORTANT (prevents normal logic from running)
+            }
+
+
+
+
+            if (customer === "STDREV_DECK") {
+                gapPattern = [300];
+                typePattern = ["i"];
+            }
+
+            if (customer === "RAGHAVAN") {
+
+                gapPattern = [225, 250, 275, 275, 275, 300, 275, 300, 225];
+
+                typePattern = [
+                    "u", "ulip", "u", "ulip",
+                    "u", "ulip", "u", "u"
+                ];
+            }
+
+            if (customer === "KALPATARU") {
+
+                gapPattern = [225, 225, 275, 275, 300, 300, 300, 300, 200];
+
+                typePattern = [
+                    "u", "ulip", "u", "ulip",
+                    "u", "ulip", "u", "u"
+                ];
+
+            }
+
+            if (customer === "KALPATARU_DECK") {
+
+                gapPattern = [300];
+
+                typePattern = ["i"]; // only I stiffener
+            }
+
+            if (customer === "STDREV") {
+
+                gapPattern = [225, 225, 275, 275, 300, 300, 300, 350, 150];
+
+                typePattern = [
+                    "u", "ulip", "u", "ulip",
+                    "u", "ulip", "u", "u"
+                ];
+            }
+
+            // ---------------- GENERATE POSITIONS ----------------
+
+            let center = 0;
+            let gapIndex = 0;
+
+
+            // while (center < length) {
+
+            //     positions.push(center);
+
+            //     let nextGap = gapPattern[gapIndex % gapPattern.length];
+            //     center += nextGap;
+            //     gapIndex++;
+            // }
+
+            while (true) {
+
+                let nextGap = gapPattern[gapIndex % gapPattern.length];
+                center += nextGap;
+
+                if (center >= length) break;
+
+                positions.push(center);
+
+                gapIndex++;
+            }
+
+
+            // -------- REMOVE LAST IF GAP < 116 --------
+
+            if (positions.length > 1) {
+                let lastGap = length - positions[positions.length - 1];
+                if (lastGap < 116) {
+                    positions.pop();
+                }
+            }
+
+            // ---------------- DRAW ----------------
+
+            let typeCount = { u: 0, ulip: 0, i: 0 };
+
+            positions.forEach((pos, i) => {
+
+                let type = typePattern[i % typePattern.length];
+
+                let stiff = document.createElement("div");
+                stiff.classList.add("stiffener", type);
+                stiff.style.left = pos / 3 + "px";
+
+                panel.appendChild(stiff);
+
+                typeCount[type]++;
+
+                // ---- GAP LABEL ----
+
+                let gapValue = (i === 0) ? pos : pos - positions[i - 1];
+
+                let gapLabel = document.createElement("div");
+                gapLabel.className = "label";
+                gapLabel.innerText = "Gap: " + gapValue + "MM";
+                gapLabel.style.left = pos / 3 - 20 + "px";
+
+                panel.appendChild(gapLabel);
+
+                // ---- BOTTOM TYPE LABEL ----
+
+                let typeLabel = document.createElement("div");
+                typeLabel.style.position = "absolute";
+                typeLabel.style.bottom = "-25px";
+                typeLabel.style.left = pos / 3 - 25 + "px";
+                typeLabel.style.fontSize = "13px";
+
+                if (type === "u") typeLabel.innerText = "Stiff-U";
+                if (type === "ulip") typeLabel.innerText = "Stiff-U Lip";
+                if (type === "i") typeLabel.innerText = "Stiff-I";
+
+                panel.appendChild(typeLabel);
+
+            });
+
+            // ---------------- SUMMARY ----------------
+
+            summary.innerHTML = `
+Total Stiffeners: ${positions.length} <br>
+Stiff-U Count: ${typeCount.u} <br>
+Stiff-U Lip Count: ${typeCount.ulip} <br>
+Stiff-I Count: ${typeCount.i}
+`;
+
+        }
+
+    </script>
+
+
+</body>
+
+</html>
